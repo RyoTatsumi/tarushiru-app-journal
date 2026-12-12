@@ -9,10 +9,10 @@ export function getAnthropicClient() {
 }
 
 // 軽量タスク用（短いサマリー、キャリア要約、相性診断、タグ推薦など）
-export const MODEL_FAST = 'claude-haiku-4-5-20251001';
+export const MODEL_FAST = 'claude-haiku-5-5';
 
 // 深い分析用（日記分析、月次サマリー、プロフィール自動抽出、資産戦略、遺伝子解析、ライフストーリー）
-export const MODEL_DEEP = 'claude-sonnet-4-5-20250929';
+export const MODEL_DEEP = 'claude-sonnet-5-5';
 
 // 既存コード互換用（デフォルト = DEEP）
 export const MODEL = MODEL_DEEP;
