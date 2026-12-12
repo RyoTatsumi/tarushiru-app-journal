@@ -129,3 +129,25 @@ export const generateLifeStory = async (
   const data = await callApi('life-story', { profile, entries, goals, tone });
   return data.result as string;
 };
+
+export interface PatternAlert {
+  severity: 'info' | 'warn';
+  title: string;
+  detail: string;
+}
+export interface PatternInsight {
+  title: string;
+  detail: string;
+}
+
+export const detectPatterns = async (
+  entries: JournalEntry[],
+  profile: UserProfile | null
+): Promise<{ alerts: PatternAlert[]; insights: PatternInsight[] }> => {
+  try {
+    const data = await callApi('detect-patterns', { entries, profile });
+    return { alerts: data.alerts || [], insights: data.insights || [] };
+  } catch {
+    return { alerts: [], insights: [] };
+  }
+};

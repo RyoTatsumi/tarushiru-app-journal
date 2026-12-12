@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAnthropicClient, MODEL } from '@/lib/anthropic';
 import { callWithRetry } from '@/lib/retry';
+import { personaInstruction } from '@/lib/persona';
 
 export async function POST(request: NextRequest) {
   try {
@@ -74,8 +75,7 @@ export async function POST(request: NextRequest) {
       - 最も印象的だった日記の内容に触れ、一言コメント
 
       ## トーン
-      - 温かく、知性的で、ユーザーの味方
-      - データに基づきながらも、冷たくならない
+      - ${personaInstruction(profile?.aiPersona)}
       - 500〜1000文字程度
       - プロフィール情報（MBTI、Strengths等）は直接言及せず、理解として内部に持つ
     `;

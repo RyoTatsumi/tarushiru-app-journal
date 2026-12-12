@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { JournalEntry, UserProfile, Goal, AIMemory, FocusTag, FocusTagData } from '@/types';
-import { analyzeJournalEntry, analyzeJournalTrends, generateWeeklyReport, suggestTags } from '@/lib/aiService';
+import { analyzeJournalEntry, analyzeJournalTrends, generateWeeklyReport, suggestTags, detectPatterns, PatternAlert, PatternInsight } from '@/lib/aiService';
 import { useToast } from '@/components/Toast';
 import { Loader2, Sparkles, Calendar, Tag, BarChart2, List, Edit2, Check, X as XIcon, Quote, Clock, Trash2, Bookmark, BookmarkCheck, MessageCircle, Lightbulb, Search, Sun, Moon, Heart, Filter, RefreshCw, Compass, Activity, Briefcase, Target, Users, BookOpen, DollarSign, Download, Mic, MicOff } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
@@ -104,6 +104,11 @@ export const Journal: React.FC<JournalProps> = ({ entries, onAddEntry, onUpdateE
   // Weekly report
   const [weeklyReport, setWeeklyReport] = useState<string | null>(null);
   const [isGeneratingWeekly, setIsGeneratingWeekly] = useState(false);
+
+  // Pattern alerts
+  const [patternAlerts, setPatternAlerts] = useState<PatternAlert[]>([]);
+  const [patternInsights, setPatternInsights] = useState<PatternInsight[]>([]);
+  const [isDetectingPatterns, setIsDetectingPatterns] = useState(false);
 
   // Smart tag suggestions
   const [suggestedTags, setSuggestedTags] = useState<string[]>([]);
@@ -521,6 +526,26 @@ export const Journal: React.FC<JournalProps> = ({ entries, onAddEntry, onUpdateE
       showToast('傾向分析に失敗しました。', 'error');
     } finally {
       setIsGeneratingTrend(false);
+    }
+  };
+
+  const handleDetectPatterns = async () => {
+    if (entries.length < 7) {
+      showToast('パターン検出には7件以上の日記が必要です', 'info');
+      return;
+    }
+    setIsDetectingPatterns(true);
+    try {
+      const result = await detectPatterns(entries, profile);
+      setPatternAlerts(result.alerts);
+      setPatternInsights(result.insights);
+      if (result.alerts.length === 0 && result.insights.length === 0) {
+        showToast('特筆すべきパターンは見つかりませんでした', 'info');
+      }
+    } catch {
+      showToast('パターン検出に失敗しました', 'error');
+    } finally {
+      setIsDetectingPatterns(false);
     }
   };
 
@@ -1524,6 +1549,47 @@ export const Journal: React.FC<JournalProps> = ({ entries, onAddEntry, onUpdateE
 
           {/* Emotion Heatmap */}
           <EmotionHeatmap entries={entries} />
+
+          {/* Pattern Detection */}
+          <div className="bg-gradient-to-br from-emerald-50 to-teal-50 p-5 rounded-2xl shadow-sm border border-emerald-100 space-y-3">
+            <h3 className="text-sm font-bold text-navy-900 flex items-center">
+              <Activity size={16} className="mr-2 text-emerald-600"/>
+              パターン検出 & 早期アラート
+            </h3>
+            <p className="text-[11px] text-gray-500">
+              直近14日 vs 過去ベースラインから、あなた固有のパターンをAIが発見します
+            </p>
+            <button
+              onClick={handleDetectPatterns}
+              disabled={isDetectingPatterns}
+              className="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold hover:bg-emerald-700 transition-all flex items-center justify-center space-x-2 shadow-md disabled:opacity-50"
+            >
+              {isDetectingPatterns ? <Loader2 className="animate-spin" size={18}/> : <Sparkles size={18} className="text-yellow-300"/>}
+              <span>パターンを検出</span>
+            </button>
+            {patternAlerts.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[10px] font-bold text-navy-900 uppercase">⚠ アラート</p>
+                {patternAlerts.map((a, i) => (
+                  <div key={i} className={`p-3 rounded-lg border ${a.severity === 'warn' ? 'bg-orange-50 border-orange-200' : 'bg-blue-50 border-blue-200'}`}>
+                    <p className="text-xs font-bold text-navy-900">{a.title}</p>
+                    <p className="text-[11px] text-gray-700 mt-0.5">{a.detail}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+            {patternInsights.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[10px] font-bold text-navy-900 uppercase">💡 隠れた気づき</p>
+                {patternInsights.map((ins, i) => (
+                  <div key={i} className="p-3 rounded-lg bg-white border border-emerald-100">
+                    <p className="text-xs font-bold text-navy-900">{ins.title}</p>
+                    <p className="text-[11px] text-gray-700 mt-0.5">{ins.detail}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 space-y-4">
             <div className="flex justify-between items-center">

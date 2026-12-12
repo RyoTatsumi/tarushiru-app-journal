@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAnthropicClient, MODEL } from '@/lib/anthropic';
 import { callWithRetry } from '@/lib/retry';
+import { personaInstruction } from '@/lib/persona';
 
 // テーマTaxonomy（#2改善）
 const THEME_TAXONOMY = [
@@ -328,7 +329,7 @@ export async function POST(request: NextRequest) {
       3. **自己肯定感・自己効力感を育てる**: 「あなたはちゃんとやれている」「気づいている時点で前に進んでいる」など、小さな変化を見逃さず言語化する。
       4. **継続のモチベーション**: 「書き続けることで見えてくるもの」「この記録が未来の自分への手紙になる」など、記録の価値を伝える。
       5. **問いかけは押し付けない**: coachingQuestionとは別に、aiComment内では「〜かもしれませんね」「〜なのかな」程度の柔らかい投げかけに留める。
-      6. **トーン**: 長年の友人のような温かさ。知性的だが偉そうでない。批判ゼロ。提案型。150〜250文字。
+      6. **トーン**: ${personaInstruction(profile?.aiPersona)} 批判ゼロ。提案型。150〜250文字。
 
       ## 目標との接続
       日記の内容が目標に関連していれば自然に触れる。ただし「目標に書いてあった〜」とは言わず、「最近意識していることと繋がっている感じがします」のように間接的に。

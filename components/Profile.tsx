@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useToast } from '@/components/Toast';
-import { UserProfile, GeneticAnalysis, AppData, CareerEntry, Goal, JournalEntry } from '@/types';
+import { UserProfile, GeneticAnalysis, AppData, CareerEntry, Goal, JournalEntry, AIPersona, AI_PERSONA_LABELS } from '@/types';
 import { SelfReflection } from '@/components/SelfReflection';
 import { generateResume, analyzePersonality, summarizeCareerProfile, analyzeGeneticType, analyzeCompatibility, autoParseProfile } from '@/lib/aiService';
 import { User, FileText, Loader2, Save, Trash2, Sparkles, Trophy, Check, Download, Upload, RefreshCw, Briefcase, Heart, Users, Zap, Share2, ImageIcon, X, Dna, Activity, Moon, Link as LinkIcon, ExternalLink, Copy, Target, Smile, Eye, Award, History, Database, Edit2 } from 'lucide-react';
@@ -585,6 +585,29 @@ export const Profile: React.FC<ProfileProps> = ({ profile, onUpdateProfile, onRe
 
       {/* AI Self-Reflection Tools */}
       <SelfReflection profile={profile} entries={entries} goals={goals || []} />
+
+      {/* AI Persona Setting */}
+      <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 space-y-3">
+        <div>
+          <h3 className="text-sm font-bold text-navy-900 flex items-center"><Sparkles size={16} className="mr-2 text-navy-600"/>AIの語り口（コンパニオン）</h3>
+          <p className="text-[10px] text-gray-500 mt-0.5">日記分析・週次サマリー・手紙など、AIがあなたに話す時の人格を選べます</p>
+        </div>
+        <div className="grid grid-cols-5 gap-1.5">
+          {(Object.keys(AI_PERSONA_LABELS) as AIPersona[]).map(p => (
+            <button
+              key={p}
+              onClick={() => handleChange('aiPersona' as keyof UserProfile, p)}
+              className={`py-2 rounded-lg text-[10px] font-bold transition-all ${
+                (formData.aiPersona || 'zen') === p
+                  ? 'bg-navy-900 text-white shadow-md'
+                  : 'bg-navy-50 text-navy-700 hover:bg-navy-100'
+              }`}
+            >
+              {AI_PERSONA_LABELS[p]}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {/* 1. Basic Info */}
       <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 space-y-4">

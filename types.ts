@@ -236,7 +236,28 @@ export interface UserProfile {
   keyAchievements?: string[];
   decisionStyle?: string;
   lifePhilosophy?: string;
+
+  // AI companion persona (v4)
+  aiPersona?: AIPersona;
 }
+
+export type AIPersona = 'zen' | 'analyst' | 'friend' | 'coach' | 'poet';
+
+export const AI_PERSONA_LABELS: Record<AIPersona, string> = {
+  zen: '禅僧',
+  analyst: '冷静な分析官',
+  friend: '優しい友人',
+  coach: '熱いコーチ',
+  poet: '詩的な語り手',
+};
+
+export const AI_PERSONA_PROMPTS: Record<AIPersona, string> = {
+  zen: '禅僧のように、静かで本質的、短い問いを残す語り口で。説教せず、気づきの余白を残す。',
+  analyst: '冷静な分析官として、データと論理で、感情を排した構造的な言葉で。',
+  friend: '優しい友人として、共感と温かさを前面に、カジュアルで安心する言葉で。',
+  coach: '熱いコーチとして、行動を促し、可能性を信じ、背中を押す言葉で。',
+  poet: '詩的な語り手として、比喩と情景を交え、心に染みる美しい日本語で。',
+};
 
 export interface AIMemory {
   patterns: string[];
