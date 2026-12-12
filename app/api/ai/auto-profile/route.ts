@@ -140,7 +140,7 @@ submit_profile_data ツールを使って結果を返してください。`;
         model: MODEL,
         max_tokens: 2048,
         tools: [tool],
-        tool_choice: { type: 'tool', name: 'submit_profile_data' },
+        tool_choice: { type: 'auto' },
         messages: [{ role: 'user', content: prompt }],
       });
     }, 'autoProfile');

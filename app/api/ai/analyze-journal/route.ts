@@ -389,7 +389,7 @@ export async function POST(request: NextRequest) {
         model: MODEL,
         max_tokens: hasFocusTags ? 1500 : 1200,
         tools: [journalAnalysisTool],
-        tool_choice: { type: 'tool', name: 'submit_journal_analysis' },
+        tool_choice: { type: 'auto' },
         messages: [{ role: 'user', content: prompt }],
       });
     }, 'analyzeJournalEntry');
