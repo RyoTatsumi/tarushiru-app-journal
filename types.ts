@@ -265,6 +265,20 @@ export interface AIMemory {
   updatedAt: string;
 }
 
+export interface HealthRecord {
+  date: string; // YYYY-MM-DD
+  sleepHours?: number;
+  steps?: number;
+  heartRateAvg?: number;
+  heartRateMin?: number;
+  heartRateMax?: number;
+  caloriesBurned?: number;
+  weight?: number;
+  spo2?: number;
+  stressAvg?: number;
+  source?: string;
+}
+
 export interface AppData {
   user: UserProfile | null;
   journal: JournalEntry[];
@@ -273,4 +287,5 @@ export interface AppData {
   moneyConfig: MoneyConfig;
   budgetProfile: BudgetProfile;
   aiMemory?: AIMemory;
+  healthRecords?: HealthRecord[];
 }

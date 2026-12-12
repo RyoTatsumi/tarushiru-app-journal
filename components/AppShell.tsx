@@ -295,6 +295,8 @@ function AppShellInner() {
               goals={data.goals}
               onUpdateGoals={(g) => setData(prev => ({...prev, goals: g}))}
               entries={data.journal}
+              healthRecords={data.healthRecords || []}
+              onUpdateHealthRecords={(r) => setData(prev => ({...prev, healthRecords: r}))}
             />
           )}
         </main>
