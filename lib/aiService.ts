@@ -84,3 +84,22 @@ export const generateMonthlyReport = async (
   const data = await callApi('analyze-monthly', { entries, profile, goals, month });
   return data.result;
 };
+
+export const generateWeeklyReport = async (
+  entries: JournalEntry[],
+  profile: UserProfile | null,
+  goals: Goal[],
+  weekLabel: string
+) => {
+  const data = await callApi('analyze-weekly', { entries, profile, goals, weekLabel });
+  return data.result;
+};
+
+export const suggestTags = async (text: string): Promise<string[]> => {
+  try {
+    const data = await callApi('suggest-tags', { text });
+    return data.tags || [];
+  } catch {
+    return [];
+  }
+};

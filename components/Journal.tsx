@@ -2,10 +2,11 @@
 
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { JournalEntry, UserProfile, Goal, AIMemory, FocusTag, FocusTagData } from '@/types';
-import { analyzeJournalEntry, analyzeJournalTrends } from '@/lib/aiService';
+import { analyzeJournalEntry, analyzeJournalTrends, generateWeeklyReport, suggestTags } from '@/lib/aiService';
 import { useToast } from '@/components/Toast';
 import { Loader2, Sparkles, Calendar, Tag, BarChart2, List, Edit2, Check, X as XIcon, Quote, Clock, Trash2, Bookmark, BookmarkCheck, MessageCircle, Lightbulb, Search, Sun, Moon, Heart, Filter, RefreshCw, Compass, Activity, Briefcase, Target, Users, BookOpen, DollarSign, Download, Mic, MicOff } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { EmotionHeatmap } from '@/components/EmotionHeatmap';
 
 interface JournalProps {
   entries: JournalEntry[];
@@ -99,6 +100,14 @@ export const Journal: React.FC<JournalProps> = ({ entries, onAddEntry, onUpdateE
   const [trendReport, setTrendReport] = useState<string | null>(null);
   const [isGeneratingTrend, setIsGeneratingTrend] = useState(false);
   const [reportTimeframe, setReportTimeframe] = useState<Timeframe>('1m');
+
+  // Weekly report
+  const [weeklyReport, setWeeklyReport] = useState<string | null>(null);
+  const [isGeneratingWeekly, setIsGeneratingWeekly] = useState(false);
+
+  // Smart tag suggestions
+  const [suggestedTags, setSuggestedTags] = useState<string[]>([]);
+  const suggestTagsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Voice input state
@@ -306,9 +315,23 @@ export const Journal: React.FC<JournalProps> = ({ entries, onAddEntry, onUpdateE
   }, []);
 
   const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setContent(e.target.value);
-    saveDraft(e.target.value);
+    const value = e.target.value;
+    setContent(value);
+    saveDraft(value);
     autoResize();
+
+    // Debounced smart tag suggestion
+    if (suggestTagsTimerRef.current) clearTimeout(suggestTagsTimerRef.current);
+    if (value.length >= 60) {
+      suggestTagsTimerRef.current = setTimeout(async () => {
+        const tags = await suggestTags(value);
+        // Hide tags already selected
+        const newOnes = tags.filter(t => !selectedFocusTags.includes(t as FocusTag));
+        setSuggestedTags(newOnes);
+      }, 1500);
+    } else {
+      setSuggestedTags([]);
+    }
   };
 
   // Continuous emotionData: fill missing days with carried-forward values
@@ -498,6 +521,31 @@ export const Journal: React.FC<JournalProps> = ({ entries, onAddEntry, onUpdateE
       showToast('傾向分析に失敗しました。', 'error');
     } finally {
       setIsGeneratingTrend(false);
+    }
+  };
+
+  const handleGenerateWeekly = async () => {
+    setIsGeneratingWeekly(true);
+    setWeeklyReport(null);
+    try {
+      const now = new Date();
+      const weekAgo = new Date();
+      weekAgo.setDate(now.getDate() - 7);
+      const weekEntries = entries.filter(e => new Date(e.date) >= weekAgo);
+
+      if (weekEntries.length === 0) {
+        showToast('直近7日に日記データがありません。', 'info');
+        setIsGeneratingWeekly(false);
+        return;
+      }
+
+      const weekLabel = `${weekAgo.toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })} - ${now.toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}`;
+      const report = await generateWeeklyReport(weekEntries, profile, goals, weekLabel);
+      setWeeklyReport(report);
+    } catch {
+      showToast('週次レポート生成に失敗しました。', 'error');
+    } finally {
+      setIsGeneratingWeekly(false);
     }
   };
 
@@ -759,6 +807,30 @@ export const Journal: React.FC<JournalProps> = ({ entries, onAddEntry, onUpdateE
                 );
               })}
             </div>
+            {suggestedTags.length > 0 && (
+              <div className="mt-2 flex items-center gap-2 flex-wrap animate-in fade-in slide-in-from-top-1">
+                <span className="text-[9px] text-indigo-500 font-bold flex items-center">
+                  <Sparkles size={10} className="mr-0.5"/>AI提案:
+                </span>
+                {suggestedTags.map(tagId => {
+                  const tag = FOCUS_TAGS.find(t => t.id === tagId);
+                  if (!tag) return null;
+                  return (
+                    <button
+                      key={tagId}
+                      onClick={() => {
+                        toggleFocusTag(tagId as FocusTag);
+                        setSuggestedTags(prev => prev.filter(t => t !== tagId));
+                      }}
+                      className="flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10px] font-medium border border-dashed border-indigo-300 bg-indigo-50/50 text-indigo-700 hover:bg-indigo-100 transition-all"
+                    >
+                      <tag.icon size={10} />
+                      <span>+ {tag.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Conditional structured inputs for selected focus tags */}
@@ -1423,6 +1495,35 @@ export const Journal: React.FC<JournalProps> = ({ entries, onAddEntry, onUpdateE
               )}
             </>
           )}
+
+          {/* Weekly Summary (this week) */}
+          <div className="bg-gradient-to-br from-indigo-50 to-purple-50 p-5 rounded-2xl shadow-sm border border-indigo-100 space-y-3">
+            <h3 className="text-sm font-bold text-navy-900 flex items-center">
+              <Calendar size={16} className="mr-2 text-indigo-600"/>
+              今週の振り返り（直近7日）
+            </h3>
+            <p className="text-[11px] text-gray-500">
+              AIが今週の内省を言語化し、来週への問いを残します。日曜の夜におすすめ。
+            </p>
+            <button
+              onClick={handleGenerateWeekly}
+              disabled={isGeneratingWeekly}
+              className="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold hover:bg-indigo-700 transition-all flex items-center justify-center space-x-2 shadow-md disabled:opacity-50"
+            >
+              {isGeneratingWeekly ? <Loader2 className="animate-spin" size={18}/> : <Sparkles size={18} className="text-yellow-300"/>}
+              <span>今週のサマリーを生成</span>
+            </button>
+            {weeklyReport && (
+              <div className="mt-2 p-4 bg-white rounded-xl border border-indigo-100 animate-in zoom-in-95">
+                <div className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed prose prose-sm max-w-none">
+                  {weeklyReport}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Emotion Heatmap */}
+          <EmotionHeatmap entries={entries} />
 
           <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 space-y-4">
             <div className="flex justify-between items-center">
