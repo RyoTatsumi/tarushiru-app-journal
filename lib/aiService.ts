@@ -103,3 +103,29 @@ export const suggestTags = async (text: string): Promise<string[]> => {
     return [];
   }
 };
+
+export type DialogueMode = 'past_to_now' | 'future_to_now' | 'now_to_past' | 'now_to_future';
+
+export const generateSelfDialogue = async (
+  mode: DialogueMode,
+  profile: UserProfile | null,
+  pastEntries: JournalEntry[],
+  goals: Goal[],
+  yearsAgo?: number,
+  yearsAhead?: number
+) => {
+  const data = await callApi('self-dialogue', { mode, profile, pastEntries, goals, yearsAgo, yearsAhead });
+  return data.result as string;
+};
+
+export type LifeStoryTone = 'novel' | 'documentary' | 'myth' | 'warm';
+
+export const generateLifeStory = async (
+  profile: UserProfile | null,
+  entries: JournalEntry[],
+  goals: Goal[],
+  tone: LifeStoryTone = 'novel'
+) => {
+  const data = await callApi('life-story', { profile, entries, goals, tone });
+  return data.result as string;
+};

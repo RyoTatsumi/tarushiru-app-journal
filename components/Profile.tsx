@@ -3,7 +3,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useToast } from '@/components/Toast';
-import { UserProfile, GeneticAnalysis, AppData, CareerEntry, Goal } from '@/types';
+import { UserProfile, GeneticAnalysis, AppData, CareerEntry, Goal, JournalEntry } from '@/types';
+import { SelfReflection } from '@/components/SelfReflection';
 import { generateResume, analyzePersonality, summarizeCareerProfile, analyzeGeneticType, analyzeCompatibility, autoParseProfile } from '@/lib/aiService';
 import { User, FileText, Loader2, Save, Trash2, Sparkles, Trophy, Check, Download, Upload, RefreshCw, Briefcase, Heart, Users, Zap, Share2, ImageIcon, X, Dna, Activity, Moon, Link as LinkIcon, ExternalLink, Copy, Target, Smile, Eye, Award, History, Database, Edit2 } from 'lucide-react';
 
@@ -15,6 +16,7 @@ interface ProfileProps {
   onImportData: (data: AppData) => void;
   goals?: Goal[];
   onUpdateGoals?: (goals: Goal[]) => void;
+  entries?: JournalEntry[];
 }
 
 const MBTI_TYPES = [
@@ -29,7 +31,7 @@ const STRENGTHS_THEMES = [
   "包含", "ポジティブ", "未来志向", "目標志向"
 ].sort();
 
-export const Profile: React.FC<ProfileProps> = ({ profile, onUpdateProfile, onResetData, onPreviewPublic, onImportData, goals, onUpdateGoals }) => {
+export const Profile: React.FC<ProfileProps> = ({ profile, onUpdateProfile, onResetData, onPreviewPublic, onImportData, goals, onUpdateGoals, entries = [] }) => {
   const { showToast, showConfirm } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState<UserProfile>({
@@ -580,6 +582,9 @@ export const Profile: React.FC<ProfileProps> = ({ profile, onUpdateProfile, onRe
               </div>
           )}
       </div>
+
+      {/* AI Self-Reflection Tools */}
+      <SelfReflection profile={profile} entries={entries} goals={goals || []} />
 
       {/* 1. Basic Info */}
       <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 space-y-4">

@@ -294,6 +294,7 @@ function AppShellInner() {
               onImportData={handleImportData}
               goals={data.goals}
               onUpdateGoals={(g) => setData(prev => ({...prev, goals: g}))}
+              entries={data.journal}
             />
           )}
         </main>
