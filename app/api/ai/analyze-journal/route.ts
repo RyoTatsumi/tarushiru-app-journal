@@ -439,13 +439,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(parsed);
   } catch (error) {
     console.error('Analyze Journal Error:', error);
-    const e = error as { status?: number; message?: string; error?: { message?: string; type?: string } };
-    const debugInfo = `[debug status=${e.status} type=${e.error?.type} msg=${(e.message || e.error?.message || '').slice(0, 200)}]`;
     return NextResponse.json({
       emotions: { joy: 0, anger: 0, sadness: 0, anxiety: 0, calm: 0 },
       themes: ['未分析'],
       actions: [],
-      aiComment: `現在、AIとの接続が混み合っているようです。でも、あなたが記録を残したこと自体に価値があります。少し時間を置いてから、またお話ししましょう。 ${debugInfo}`
+      aiComment: '現在、AIとの接続が混み合っているようです。でも、あなたが記録を残したこと自体に価値があります。少し時間を置いてから、またお話ししましょう。'
     });
   }
 }

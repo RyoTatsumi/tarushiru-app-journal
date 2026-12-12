@@ -12,6 +12,17 @@ dist
 dist-ssr
 *.local
 
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Build cache
+tsconfig.tsbuildinfo
+
+# Local reports / scratch
+TARUSHIRU_REPORT.*
+
 # Next.js
 .next/
 out/
