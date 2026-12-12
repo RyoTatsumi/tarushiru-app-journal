@@ -4,7 +4,7 @@ import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import { JournalEntry, UserProfile, Goal, AIMemory, FocusTag, FocusTagData } from '@/types';
 import { analyzeJournalEntry, analyzeJournalTrends } from '@/lib/aiService';
 import { useToast } from '@/components/Toast';
-import { Loader2, Sparkles, Calendar, Tag, BarChart2, List, Edit2, Check, X as XIcon, Quote, Clock, Trash2, Bookmark, BookmarkCheck, MessageCircle, Lightbulb, Search, Sun, Moon, Heart, Filter, RefreshCw, Compass, Activity, Briefcase, Target, Users, BookOpen, DollarSign, Download } from 'lucide-react';
+import { Loader2, Sparkles, Calendar, Tag, BarChart2, List, Edit2, Check, X as XIcon, Quote, Clock, Trash2, Bookmark, BookmarkCheck, MessageCircle, Lightbulb, Search, Sun, Moon, Heart, Filter, RefreshCw, Compass, Activity, Briefcase, Target, Users, BookOpen, DollarSign, Download, Mic, MicOff } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
 interface JournalProps {
@@ -100,6 +100,84 @@ export const Journal: React.FC<JournalProps> = ({ entries, onAddEntry, onUpdateE
   const [isGeneratingTrend, setIsGeneratingTrend] = useState(false);
   const [reportTimeframe, setReportTimeframe] = useState<Timeframe>('1m');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Voice input state
+  const [isRecording, setIsRecording] = useState(false);
+  const [voiceSupported, setVoiceSupported] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const recognitionRef = useRef<any>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (SR) {
+      setVoiceSupported(true);
+      const recognition = new SR();
+      recognition.lang = 'ja-JP';
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognitionRef.current = recognition;
+    }
+  }, []);
+
+  const toggleVoiceInput = useCallback(() => {
+    const recognition = recognitionRef.current;
+    if (!recognition) {
+      showToast('このブラウザは音声入力に対応していません', 'error');
+      return;
+    }
+    if (isRecording) {
+      recognition.stop();
+      setIsRecording(false);
+      return;
+    }
+
+    let baseContent = content;
+    let finalTranscript = '';
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    recognition.onresult = (event: any) => {
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          finalTranscript += transcript;
+        } else {
+          interim += transcript;
+        }
+      }
+      const separator = baseContent && !baseContent.endsWith('\n') ? '\n' : '';
+      setContent(baseContent + separator + finalTranscript + interim);
+    };
+
+    recognition.onend = () => {
+      if (finalTranscript) {
+        baseContent = baseContent + (baseContent && !baseContent.endsWith('\n') ? '\n' : '') + finalTranscript;
+      }
+      setIsRecording(false);
+    };
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    recognition.onerror = (event: any) => {
+      console.error('Speech recognition error:', event.error);
+      setIsRecording(false);
+      if (event.error === 'not-allowed') {
+        showToast('マイクへのアクセスを許可してください', 'error');
+      } else if (event.error !== 'no-speech') {
+        showToast('音声認識でエラーが発生しました', 'error');
+      }
+    };
+
+    try {
+      recognition.start();
+      setIsRecording(true);
+      showToast('話してください...', 'info');
+    } catch (e) {
+      console.error(e);
+      setIsRecording(false);
+    }
+  }, [isRecording, content, showToast]);
 
   // Re-analysis state
   const [isReanalyzing, setIsReanalyzing] = useState(false);
@@ -878,15 +956,34 @@ export const Journal: React.FC<JournalProps> = ({ entries, onAddEntry, onUpdateE
               </div>
             </>
           )}
-          <textarea
-            ref={textareaRef}
-            value={content}
-            onChange={handleContentChange}
-            placeholder={currentTemplate.placeholder}
-            className="w-full min-h-[128px] p-3 bg-navy-50 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-navy-500 text-gray-700 placeholder-gray-400 text-sm"
-          />
+          <div className="relative">
+            <textarea
+              ref={textareaRef}
+              value={content}
+              onChange={handleContentChange}
+              placeholder={currentTemplate.placeholder}
+              className="w-full min-h-[128px] p-3 pr-12 bg-navy-50 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-navy-500 text-gray-700 placeholder-gray-400 text-sm"
+            />
+            {voiceSupported && (
+              <button
+                onClick={toggleVoiceInput}
+                type="button"
+                aria-label={isRecording ? '音声入力を停止' : '音声入力を開始'}
+                className={`absolute top-2 right-2 p-2 rounded-full transition-all ${
+                  isRecording
+                    ? 'bg-red-500 text-white shadow-lg animate-pulse'
+                    : 'bg-white text-navy-600 shadow-sm hover:bg-navy-100 border border-gray-200'
+                }`}
+              >
+                {isRecording ? <MicOff size={16} /> : <Mic size={16} />}
+              </button>
+            )}
+          </div>
           <div className="mt-3 flex justify-between items-center">
-            <span className="text-[10px] text-gray-300">{content.length}文字</span>
+            <span className="text-[10px] text-gray-300">
+              {content.length}文字
+              {isRecording && <span className="ml-2 text-red-500 font-medium">● 録音中</span>}
+            </span>
             <button
               onClick={handleSubmit}
               disabled={isAnalyzing || !content}

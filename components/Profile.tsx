@@ -586,11 +586,24 @@ export const Profile: React.FC<ProfileProps> = ({ profile, onUpdateProfile, onRe
         <h3 className="text-sm font-bold text-navy-900 border-b pb-2 flex items-center"><User size={16} className="mr-2"/>基本特性</h3>
         <div className="grid grid-cols-1 gap-4">
             <div><label className="text-xs font-bold text-gray-500 block mb-1">氏名</label><input className="w-full p-2.5 bg-navy-50 rounded-lg text-sm border border-gray-200" value={formData.name} onChange={e => handleChange('name', e.target.value)} /></div>
-            <div><label className="text-xs font-bold text-gray-500 block mb-1">MBTI</label><select className="w-full p-2.5 bg-white rounded-lg text-sm border border-gray-200" value={formData.mbti} onChange={e => handleChange('mbti', e.target.value)}><option value="">未選択</option>{MBTI_TYPES.map(t => <option key={t} value={t}>{t}</option>)}</select></div>
             <div className="bg-navy-50/50 p-4 rounded-xl border border-navy-100">
                 <label className="text-xs font-bold text-navy-900 block mb-2 flex items-center"><Trophy size={14} className="mr-1 text-yellow-600"/>StrengthsFinder (Top 5)</label>
                 <div className="space-y-2">{[0, 1, 2, 3, 4].map(i => <select key={i} className="w-full p-2 bg-white rounded-lg border border-gray-200 text-sm" value={formData.strengths[i] || ''} onChange={e => handleStrengthChange(i, e.target.value)}><option value="">{i+1}位を選択...</option>{STRENGTHS_THEMES.map(t => <option key={t} value={t}>{t}</option>)}</select>)}</div>
             </div>
+            <details className="group">
+                <summary className="text-xs text-gray-400 cursor-pointer hover:text-navy-600 flex items-center select-none">
+                    <span className="mr-1 group-open:rotate-90 transition-transform">▶</span>
+                    <span>補助項目（MBTI 等 · 任意）</span>
+                </summary>
+                <div className="mt-3 pl-4 border-l-2 border-gray-100">
+                    <label className="text-xs font-bold text-gray-500 block mb-1">MBTI</label>
+                    <select className="w-full p-2.5 bg-white rounded-lg text-sm border border-gray-200" value={formData.mbti} onChange={e => handleChange('mbti', e.target.value)}>
+                        <option value="">未選択</option>
+                        {MBTI_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                    <p className="text-[10px] text-gray-400 mt-1">※ 内省の深さには影響しない補助情報です</p>
+                </div>
+            </details>
         </div>
       </div>
 
