@@ -119,19 +119,69 @@ export function parseTextOrMarkdown(text: string, fileName: string): ParseResult
   }
   flush();
 
-  // 日付が全く取れなかった場合、ファイル全体を1エントリーとして扱う
+  // 日付が全く取れなかった場合、本文を段落ブロックで複数エントリーに分割する
   if (entries.length === 0 && text.trim().length > 20) {
-    warnings.push('日付を検出できませんでした。ファイル名の日付かインポート日を使います。');
+    warnings.push('日付を検出できませんでした。段落ごとに分割し、ファイル名の日付かインポート日を使います。');
     const fallbackDate = extractDateFromFilename(fileName) || new Date().toISOString();
-    entries.push({
-      date: fallbackDate,
-      content: text.trim().slice(0, 10000),
-      dateConfidence: 'low',
-    });
+    const chunks = splitIntoChunks(text.trim());
+
+    if (chunks.length === 1) {
+      // 本当に1まとまりしかない短いテキスト
+      entries.push({
+        date: fallbackDate,
+        content: chunks[0],
+        dateConfidence: 'low',
+      });
+    } else {
+      // 複数チャンクに分割。日付をずらして並ぶようにする（1件ごとに1日ずつずらす）
+      const base = new Date(fallbackDate);
+      chunks.forEach((chunk, i) => {
+        const d = new Date(base);
+        d.setDate(d.getDate() - (chunks.length - 1 - i));  // 古→新の順に並べる
+        entries.push({
+          date: d.toISOString(),
+          content: chunk,
+          dateConfidence: 'low',
+        });
+      });
+      warnings.push(`${chunks.length}個のブロックに分割しました（日付推定）。`);
+    }
   }
 
   const sourceType: ImportSourceType = /\.md$/i.test(fileName) ? 'markdown' : 'txt';
   return buildResult(entries, sourceType, warnings);
+}
+
+// 空行区切り/見出し区切り/固定長区切りで分割
+function splitIntoChunks(text: string, maxLen = 2000, minLen = 100): string[] {
+  // まず空行(2つ以上の連続改行)で分割
+  const paragraphs = text.split(/\n\s*\n+/).map((p) => p.trim()).filter(Boolean);
+
+  const chunks: string[] = [];
+  let buf = '';
+
+  for (const p of paragraphs) {
+    if (buf.length + p.length + 2 <= maxLen) {
+      buf = buf ? `${buf}\n\n${p}` : p;
+    } else {
+      if (buf.length >= minLen) chunks.push(buf);
+      // 段落自体が長すぎる場合は固定長でさらに分割
+      if (p.length > maxLen) {
+        for (let i = 0; i < p.length; i += maxLen) {
+          chunks.push(p.slice(i, i + maxLen));
+        }
+        buf = '';
+      } else {
+        buf = p;
+      }
+    }
+  }
+  if (buf.length >= minLen) chunks.push(buf);
+  else if (buf && chunks.length > 0) chunks[chunks.length - 1] += `\n\n${buf}`;
+  else if (buf) chunks.push(buf);
+
+  // 100件を超える場合は後半優先で100件に絞る（安全策）
+  return chunks.length > 100 ? chunks.slice(-100) : chunks;
 }
 
 function extractDateFromFilename(fileName: string): string | null {

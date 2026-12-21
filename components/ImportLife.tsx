@@ -3,13 +3,14 @@
 import React, { useRef, useState } from 'react';
 import { JournalEntry, ImportBatch } from '@/types';
 import { parseFile, ParseResult, findDuplicates, ParsedEntry } from '@/lib/importParser';
-import { Upload, FileText, Check, AlertCircle, Trash2, ChevronDown, ChevronUp, Calendar, Sparkles } from 'lucide-react';
+import { Upload, FileText, Check, AlertCircle, Trash2, ChevronDown, ChevronUp, Calendar, Sparkles, Scissors } from 'lucide-react';
 
 interface Props {
   existingEntries: JournalEntry[];
   batches: ImportBatch[];
   onImport: (entries: JournalEntry[], batch: ImportBatch) => void;
   onUndoBatch: (batchId: string) => void;
+  onSplitEntry?: (entryId: string, splits: JournalEntry[]) => void;
 }
 
 interface PendingFile {
@@ -21,7 +22,7 @@ interface PendingFile {
   excludedIndices: Set<number>;
 }
 
-export const ImportLife: React.FC<Props> = ({ existingEntries, batches, onImport, onUndoBatch }) => {
+export const ImportLife: React.FC<Props> = ({ existingEntries, batches, onImport, onUndoBatch, onSplitEntry }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<PendingFile[]>([]);
   const [chatMode, setChatMode] = useState<'user_only' | 'conversation'>('user_only');
@@ -267,6 +268,14 @@ export const ImportLife: React.FC<Props> = ({ existingEntries, batches, onImport
         </div>
       )}
 
+      {/* 大きすぎるエントリーの分割 */}
+      {onSplitEntry && existingEntries.some((e) => e.content.length > 1500) && (
+        <LargeEntrySplitter
+          entries={existingEntries.filter((e) => e.content.length > 1500)}
+          onSplit={onSplitEntry}
+        />
+      )}
+
       {/* 過去のインポート履歴 */}
       {batches.length > 0 && (
         <div>
@@ -427,4 +436,105 @@ function PendingEntryRow({
       </div>
     </div>
   );
+}
+
+function LargeEntrySplitter({
+  entries,
+  onSplit,
+}: {
+  entries: JournalEntry[];
+  onSplit: (entryId: string, splits: JournalEntry[]) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+
+  const handleSplit = (entry: JournalEntry) => {
+    const chunks = splitBlob(entry.content, 1500, 100);
+    if (chunks.length <= 1) {
+      alert('この記録はこれ以上細かく分割できません。');
+      return;
+    }
+    if (!confirm(`「${entry.content.slice(0, 20)}…」を${chunks.length}件に分割します。よろしいですか？`)) return;
+
+    const base = new Date(entry.date);
+    const splits: JournalEntry[] = chunks.map((chunk, i) => {
+      const d = new Date(base);
+      d.setDate(d.getDate() - (chunks.length - 1 - i));  // 古→新
+      return {
+        id: `entry_split_${Date.now()}_${i}`,
+        date: d.toISOString(),
+        content: chunk,
+        aiComment: `（元の記録「${entry.content.slice(0, 15)}…」から分割）`,
+      };
+    });
+    onSplit(entry.id, splits);
+  };
+
+  return (
+    <div className="bg-amber-50 rounded-xl border border-amber-200 p-4">
+      <button onClick={() => setExpanded(!expanded)} className="w-full text-left">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="text-sm font-semibold text-amber-900 inline-flex items-center gap-1">
+              <Scissors size={14} /> 大きすぎる記録を分割
+            </div>
+            <div className="text-xs text-amber-700 mt-0.5">
+              {entries.length}件の長文エントリーがあります。分割するとMY PROFILE / INSIGHTS / CHRONICLE で扱いやすくなります。
+            </div>
+          </div>
+          {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        </div>
+      </button>
+
+      {expanded && (
+        <div className="mt-3 space-y-2">
+          {entries.slice(0, 20).map((e) => {
+            const estimatedChunks = Math.max(1, Math.ceil(e.content.length / 1500));
+            return (
+              <div key={e.id} className="bg-white rounded p-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex-1 min-w-0">
+                    <div className="text-gray-500 text-[10px]">{e.date.slice(0, 10)} ・ {e.content.length}文字</div>
+                    <div className="text-gray-700 line-clamp-1">{e.content.slice(0, 80)}…</div>
+                  </div>
+                  <button
+                    onClick={() => handleSplit(e)}
+                    className="shrink-0 px-2 py-1 bg-amber-100 text-amber-800 rounded text-xs inline-flex items-center gap-1"
+                  >
+                    <Scissors size={10} /> {estimatedChunks}件に分割
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+          {entries.length > 20 && (
+            <div className="text-[10px] text-amber-700">※ 上から20件まで表示。分割するとリストが更新されます。</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// シンプルなテキストブロック分割（importParser の splitIntoChunks と同等）
+function splitBlob(text: string, maxLen = 1500, minLen = 100): string[] {
+  const paragraphs = text.split(/\n\s*\n+/).map((p) => p.trim()).filter(Boolean);
+  const chunks: string[] = [];
+  let buf = '';
+  for (const p of paragraphs) {
+    if (buf.length + p.length + 2 <= maxLen) {
+      buf = buf ? `${buf}\n\n${p}` : p;
+    } else {
+      if (buf.length >= minLen) chunks.push(buf);
+      if (p.length > maxLen) {
+        for (let i = 0; i < p.length; i += maxLen) chunks.push(p.slice(i, i + maxLen));
+        buf = '';
+      } else {
+        buf = p;
+      }
+    }
+  }
+  if (buf.length >= minLen) chunks.push(buf);
+  else if (buf && chunks.length > 0) chunks[chunks.length - 1] += `\n\n${buf}`;
+  else if (buf) chunks.push(buf);
+  return chunks;
 }

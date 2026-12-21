@@ -1,5 +1,5 @@
 // Bump this version whenever deployed assets change meaningfully.
-const CACHE_NAME = 'tarushiru-v6';
+const CACHE_NAME = 'tarushiru-v7';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/icon-192.svg',

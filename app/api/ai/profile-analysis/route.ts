@@ -35,10 +35,11 @@ export async function POST(request: NextRequest) {
       profile?: { name?: string };
     };
 
-    if (!entries || entries.length < 3) {
+    const totalChars = (entries || []).reduce((sum, e) => sum + (e.content?.length || 0), 0);
+    if (!entries || entries.length === 0 || totalChars < 500) {
       return NextResponse.json({
         items: [],
-        message: '日記が3件以上必要です。まず記録を続けてください。',
+        message: '記録の情報が足りません。もう少し日記やインポートを増やしてから再度お試しください。',
       });
     }
 
@@ -52,8 +53,10 @@ export async function POST(request: NextRequest) {
             ...sorted.slice(-200),            // 直近200件
           ];
 
+    // 1件あたりの文字数制限を件数に応じて調整（少ない時は厚く取る）
+    const perEntryLimit = sampled.length <= 3 ? 8000 : sampled.length <= 10 ? 2000 : 400;
     const corpus = sampled
-      .map((e) => `[id:${e.id}][${e.date.slice(0, 10)}] ${e.content.slice(0, 400)}`)
+      .map((e) => `[id:${e.id}][${e.date.slice(0, 10)}] ${e.content.slice(0, perEntryLimit)}`)
       .join('\n');
 
     const prompt = `

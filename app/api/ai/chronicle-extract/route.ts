@@ -13,19 +13,27 @@ const KINDS = ['turning_point', 'career', 'challenge', 'encounter', 'parting', '
 export async function POST(request: NextRequest) {
   try {
     const { entries } = (await request.json()) as { entries: IncomingEntry[] };
-    if (!entries || entries.length < 5) {
-      return NextResponse.json({ events: [], message: '日記が5件以上必要です。' });
+    const totalChars = (entries || []).reduce((sum, e) => sum + (e.content?.length || 0), 0);
+
+    // 件数ではなく「総文字数」で判断（長い1件でも抽出可能に）
+    if (!entries || entries.length === 0 || totalChars < 500) {
+      return NextResponse.json({
+        events: [],
+        message: '日記の情報が足りません。もう少し記録を増やしてから再度お試しください。',
+      });
     }
 
+    // 長文は切らずに渡す（1件が巨大なインポートでもイベント抽出できるように）
     const sampled = entries.length > 300 ? entries.slice(-300) : entries;
+    const perEntryLimit = entries.length <= 3 ? 8000 : entries.length <= 10 ? 2000 : 400;
     const corpus = sampled
-      .map((e) => `[id:${e.id}][${e.date.slice(0, 10)}] ${e.content.slice(0, 400)}`)
+      .map((e) => `[id:${e.id}][${e.date.slice(0, 10)}] ${e.content.slice(0, perEntryLimit)}`)
       .join('\n');
 
     const prompt = `
-あなたは、ユーザーの日記から人生の年表に残すべき出来事を発見する伝記作家です。
+あなたは、ユーザーの文章から人生の年表に残すべき出来事を発見する伝記作家です。
 
-以下のカテゴリーで、**日記の中に明確に記述されている出来事**を抽出してください:
+以下のカテゴリーで、**文章の中に記述されている出来事**を抽出してください:
 - turning_point: 人生の転機
 - career: 仕事・キャリアの変化
 - challenge: 大きな挑戦
@@ -37,13 +45,19 @@ export async function POST(request: NextRequest) {
 - experience: 印象的な体験
 
 ## ルール
-1. 日記に明確に書かれている事柄だけ抽出。推測は禁止
-2. 1〜30件程度（無理に多く作らない）
-3. title は10〜25文字で簡潔に
-4. description は50〜100文字
-5. 各イベントの entryIds に根拠日記のIDを添える
+1. 文章に書かれている事柄を抽出する。はっきりした時期がなくても、本文中に「◯◯年」「◯◯歳の時」「大学時代」「社会人になって」などの手がかりがあれば読み取る
+2. date: 可能なら YYYY-MM-DD。年月だけなら YYYY-MM-01、年だけなら YYYY-01-01。全く不明なら日記のメタ日付 (ID横の日付) をそのまま使う
+3. 1〜50件。無理に多く作らない
+4. title は10〜25文字で簡潔に
+5. description は50〜150文字。本人の言葉や文脈をにじませる
+6. 各イベントの entryIds に根拠となった日記のIDを添える
+7. 推測で創作しない。文章にヒントがないものは出さない
 
-日記:
+## インポート文書の扱い
+- 1件の中に複数の時代が含まれている可能性あり → 複数のイベントに分解する
+- 「◯年に起業した」「◯◯歳で結婚」など時系列の記述を漏らさず抽出
+
+文章 (計${entries.length}件 / 約${totalChars}文字):
 ${corpus}
 
 submit_chronicle で返してください。

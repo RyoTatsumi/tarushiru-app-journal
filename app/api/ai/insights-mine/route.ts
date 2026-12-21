@@ -13,10 +13,11 @@ export async function POST(request: NextRequest) {
   try {
     const { entries } = (await request.json()) as { entries: IncomingEntry[] };
 
-    if (!entries || entries.length < 5) {
+    const totalChars = (entries || []).reduce((sum, e) => sum + (e.content?.length || 0), 0);
+    if (!entries || entries.length === 0 || totalChars < 800) {
       return NextResponse.json({
         insights: [],
-        message: '日記が5件以上あると発見が生まれやすくなります。',
+        message: '記録の情報が足りません。もう少し日記やインポートを増やしてから再度お試しください。',
       });
     }
 
@@ -24,8 +25,9 @@ export async function POST(request: NextRequest) {
     const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
     const sampled = sorted.length <= 180 ? sorted : sorted.slice(-180);
 
+    const perEntryLimit = sampled.length <= 3 ? 6000 : sampled.length <= 10 ? 1500 : 400;
     const corpus = sampled
-      .map((e) => `[id:${e.id}][${e.date.slice(0, 10)}] ${e.content.slice(0, 400)}`)
+      .map((e) => `[id:${e.id}][${e.date.slice(0, 10)}] ${e.content.slice(0, perEntryLimit)}`)
       .join('\n');
 
     const from = sampled[0]?.date?.slice(0, 10) || '';

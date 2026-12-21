@@ -17,8 +17,9 @@ export const Insights: React.FC<Props> = ({ entries, insights, onUpdate }) => {
   const [filter, setFilter] = useState<'all' | 'new' | 'checking' | 'approved'>('all');
 
   const handleGenerate = async () => {
-    if (entries.length < 5) {
-      setError('日記が5件以上あると発見が生まれやすくなります。');
+    const totalChars = entries.reduce((sum, e) => sum + e.content.length, 0);
+    if (entries.length === 0 || totalChars < 800) {
+      setError('記録の情報が足りません。日記を書くか、過去の記録をインポートしてから再度お試しください。');
       return;
     }
     setIsAnalyzing(true);
@@ -81,7 +82,7 @@ export const Insights: React.FC<Props> = ({ entries, insights, onUpdate }) => {
         </p>
         <button
           onClick={handleGenerate}
-          disabled={isAnalyzing || entries.length < 5}
+          disabled={isAnalyzing || entries.length === 0}
           className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-navy-900 text-white rounded-lg text-sm font-medium disabled:opacity-50"
         >
           <Sparkles size={16} />

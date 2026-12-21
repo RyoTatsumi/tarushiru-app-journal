@@ -211,6 +211,24 @@ function AppShellInner() {
     showToast('バッチを取り消しました', 'success');
   };
 
+  const handleSplitEntry = (entryId: string, splits: JournalEntry[]) => {
+    setData((p) => {
+      const idx = p.journal.findIndex((e) => e.id === entryId);
+      if (idx < 0) return p;
+      const newJournal = [...p.journal];
+      newJournal.splice(idx, 1, ...splits);
+      newJournal.sort((a, b) => a.date.localeCompare(b.date));
+      // インポートバッチの参照も更新
+      const newBatches = (p.importBatches || []).map((b) => {
+        if (!b.entryIds.includes(entryId)) return b;
+        const newIds = b.entryIds.filter((i) => i !== entryId).concat(splits.map((s) => s.id));
+        return { ...b, entryIds: newIds, rawStats: { ...b.rawStats, totalEntries: b.rawStats.totalEntries - 1 + splits.length } };
+      });
+      return { ...p, journal: newJournal, importBatches: newBatches };
+    });
+    showToast(`${splits.length}件に分割しました`, 'success');
+  };
+
   const handleUpdateChronicle = (events: ChronicleEvent[]) => setData((p) => ({ ...p, chronicle: events }));
   const handleUpdateMemorySettings = (s: MemorySettings) => setData((p) => ({ ...p, memorySettings: s }));
   const handleUpdateExperiments = (e: Experiment[]) => setData((p) => ({ ...p, experiments: e }));
@@ -337,6 +355,7 @@ function AppShellInner() {
               batches={data.importBatches || []}
               onImport={handleImportBatch}
               onUndoBatch={handleUndoBatch}
+              onSplitEntry={handleSplitEntry}
             />
           )}
           {view === ViewState.MEMORIES && (

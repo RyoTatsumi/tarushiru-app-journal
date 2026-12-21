@@ -11,12 +11,14 @@ interface IncomingEntry {
 export async function POST(request: NextRequest) {
   try {
     const { entries } = (await request.json()) as { entries: IncomingEntry[] };
-    if (!entries || entries.length < 5) {
-      return NextResponse.json({ nodes: [], message: '日記が5件以上必要です。' });
+    const totalChars = (entries || []).reduce((sum, e) => sum + (e.content?.length || 0), 0);
+    if (!entries || entries.length === 0 || totalChars < 500) {
+      return NextResponse.json({ nodes: [], message: '記録の情報が足りません。' });
     }
 
     const sampled = entries.length > 250 ? entries.slice(-250) : entries;
-    const corpus = sampled.map((e) => `[id:${e.id}][${e.date.slice(0, 10)}] ${e.content.slice(0, 250)}`).join('\n');
+    const perEntryLimit = sampled.length <= 3 ? 6000 : sampled.length <= 10 ? 1500 : 250;
+    const corpus = sampled.map((e) => `[id:${e.id}][${e.date.slice(0, 10)}] ${e.content.slice(0, perEntryLimit)}`).join('\n');
 
     const prompt = `
 あなたは、ユーザーの日記から興味・関心の領域を抽出する分析者です。

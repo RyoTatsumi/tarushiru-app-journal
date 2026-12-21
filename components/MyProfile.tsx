@@ -30,8 +30,9 @@ export const MyProfile: React.FC<Props> = ({ entries, profile, myProfile, onUpda
   }, [myProfile.items]);
 
   const handleAnalyze = async () => {
-    if (entries.length < 3) {
-      setError('日記が3件以上必要です。');
+    const totalChars = entries.reduce((sum, e) => sum + e.content.length, 0);
+    if (entries.length === 0 || totalChars < 500) {
+      setError('記録の情報が足りません。日記を書くか、過去の記録をインポートしてから再度お試しください。');
       return;
     }
     setIsAnalyzing(true);
@@ -176,7 +177,7 @@ export const MyProfile: React.FC<Props> = ({ entries, profile, myProfile, onUpda
         <div className="mt-4 flex gap-2 flex-wrap">
           <button
             onClick={handleAnalyze}
-            disabled={isAnalyzing || entries.length < 3}
+            disabled={isAnalyzing || entries.length === 0}
             className="inline-flex items-center gap-2 px-4 py-2 bg-navy-900 text-white rounded-lg text-sm font-medium disabled:opacity-50"
           >
             <Sparkles size={16} />
