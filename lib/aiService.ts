@@ -151,3 +151,132 @@ export const detectPatterns = async (
     return { alerts: [], insights: [] };
   }
 };
+
+// ====== v5 ======
+export interface ProfileAnalysisItem {
+  category: string;
+  content: string;
+  confidence: number;
+  evidence: Array<{ entryId: string; date: string; excerpt: string }>;
+}
+export interface ProfileAnalysisResponse {
+  items: ProfileAnalysisItem[];
+  message?: string;
+  usage?: { inputTokens: number; outputTokens: number; model: string };
+}
+
+export const analyzeMyProfile = async (
+  entries: JournalEntry[],
+  profile: UserProfile | null,
+): Promise<ProfileAnalysisResponse> => {
+  try {
+    return await callApi('profile-analysis', {
+      entries: entries.map((e) => ({ id: e.id, date: e.date, content: e.content, analysis: e.analysis })),
+      profile: profile ? { name: profile.name, aiPersona: profile.aiPersona } : undefined,
+    });
+  } catch (e) {
+    console.error('analyzeMyProfile failed', e);
+    return { items: [] };
+  }
+};
+
+export interface InsightItem {
+  content: string;
+  rationale: string;
+  evidence: Array<{ entryId: string; date: string; excerpt: string }>;
+}
+
+export const generateInsights = async (
+  entries: JournalEntry[],
+): Promise<{ insights: InsightItem[]; period?: { from: string; to: string }; usage?: unknown }> => {
+  try {
+    return await callApi('insights-mine', {
+      entries: entries.map((e) => ({ id: e.id, date: e.date, content: e.content, analysis: e.analysis })),
+    });
+  } catch (e) {
+    console.error('generateInsights failed', e);
+    return { insights: [] };
+  }
+};
+
+export interface ChronicleEventRaw {
+  date: string;
+  kind: string;
+  title: string;
+  description: string;
+  entryIds: string[];
+}
+
+export const extractChronicle = async (
+  entries: JournalEntry[],
+): Promise<{ events: ChronicleEventRaw[] }> => {
+  try {
+    return await callApi('chronicle-extract', {
+      entries: entries.map((e) => ({ id: e.id, date: e.date, content: e.content })),
+    });
+  } catch (e) {
+    console.error('extractChronicle failed', e);
+    return { events: [] };
+  }
+};
+
+export const compareEvolution = async (
+  entries: JournalEntry[],
+  periodA: { from: string; to: string; label: string },
+  periodB: { from: string; to: string; label: string },
+): Promise<{ changes: Array<{ aspect: string; before: string; after: string; evidence?: string }>; invariants: Array<{ aspect: string; content: string }>; narrative?: string }> => {
+  try {
+    const data = await callApi('evolution-compare', {
+      entries: entries.map((e) => ({ id: e.id, date: e.date, content: e.content })),
+      periodA, periodB,
+    });
+    return data;
+  } catch (e) {
+    console.error('compareEvolution failed', e);
+    return { changes: [], invariants: [] };
+  }
+};
+
+export const generateYearlyReview = async (
+  entries: JournalEntry[],
+  profile: UserProfile | null,
+  year: string,
+): Promise<{ summary: string; highlights: string[]; changes: string[]; growth: string[]; nextQuestion: string; symbolWord: string }> => {
+  try {
+    return await callApi('yearly-review', {
+      entries: entries.map((e) => ({ id: e.id, date: e.date, content: e.content, analysis: e.analysis })),
+      profile, year,
+    });
+  } catch (e) {
+    console.error('generateYearlyReview failed', e);
+    return { summary: '', highlights: [], changes: [], growth: [], nextQuestion: '', symbolWord: '' };
+  }
+};
+
+export const reflectExperiment = async (
+  experiment: { name: string; hypothesis: string; actions: string[]; metrics: string[] },
+  linkedEntries: JournalEntry[],
+): Promise<{ outcome: string; reflection: string; nextSteps: string[] }> => {
+  try {
+    return await callApi('experiment-reflect', {
+      experiment,
+      entries: linkedEntries.map((e) => ({ id: e.id, date: e.date, content: e.content })),
+    });
+  } catch (e) {
+    console.error('reflectExperiment failed', e);
+    return { outcome: '', reflection: '', nextSteps: [] };
+  }
+};
+
+export const extractInterests = async (
+  entries: JournalEntry[],
+): Promise<{ nodes: Array<{ name: string; firstMentioned: string; lastMentioned: string; mentionCount: number; relatedEntryIds: string[]; status: 'active' | 'dormant' | 'past'; category?: string }>; connections?: Array<{ from: string; to: string; reason: string }> }> => {
+  try {
+    return await callApi('interest-extract', {
+      entries: entries.map((e) => ({ id: e.id, date: e.date, content: e.content })),
+    });
+  } catch (e) {
+    console.error('extractInterests failed', e);
+    return { nodes: [] };
+  }
+};
