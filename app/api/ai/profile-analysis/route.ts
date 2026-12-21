@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
   try {
     const { entries, profile } = (await request.json()) as {
       entries: IncomingEntry[];
-      profile?: { name?: string; aiPersona?: string };
+      profile?: { name?: string };
     };
 
     if (!entries || entries.length < 3) {

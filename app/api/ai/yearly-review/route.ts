@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAnthropicClient, MODEL_DEEP } from '@/lib/anthropic';
 import { callWithRetry } from '@/lib/retry';
-import { personaInstruction } from '@/lib/persona';
 
 interface IncomingEntry {
   id: string;
@@ -12,9 +11,8 @@ interface IncomingEntry {
 
 export async function POST(request: NextRequest) {
   try {
-    const { entries, profile, year } = (await request.json()) as {
+    const { entries, year } = (await request.json()) as {
       entries: IncomingEntry[];
-      profile?: { name?: string; aiPersona?: string };
       year: string;
     };
 
@@ -43,7 +41,7 @@ export async function POST(request: NextRequest) {
 - nextQuestion: 翌年に向けて投げかけたい、深く穏やかな問い 1つ
 - symbolWord: この1年を象徴する一語（漢字1〜3文字 or 短い日本語）
 
-トーン: ${personaInstruction(profile?.aiPersona)}
+トーン: 静謐で、本人の人生を愛おしく語り直す。
 - 批判・採点はしない
 - 人生をゲーム化しない
 - 「あなたは◯◯だ」と断定しない

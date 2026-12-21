@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAnthropicClient, MODEL } from '@/lib/anthropic';
 import { callWithRetry } from '@/lib/retry';
-import { personaInstruction } from '@/lib/persona';
 
 export async function POST(request: NextRequest) {
   try {
@@ -66,7 +65,7 @@ export async function POST(request: NextRequest) {
 
       ## トーン
       - 内省を深めるため、答えではなく「問い」を残すことを重視
-      - ${personaInstruction(profile?.aiPersona)}
+      - 静謐で、気づきの余白を残す
       - 400〜700文字程度
       - プロフィール情報は内部で理解に使うが、直接言及しない
     `;

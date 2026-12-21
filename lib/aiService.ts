@@ -104,32 +104,6 @@ export const suggestTags = async (text: string): Promise<string[]> => {
   }
 };
 
-export type DialogueMode = 'past_to_now' | 'future_to_now' | 'now_to_past' | 'now_to_future';
-
-export const generateSelfDialogue = async (
-  mode: DialogueMode,
-  profile: UserProfile | null,
-  pastEntries: JournalEntry[],
-  goals: Goal[],
-  yearsAgo?: number,
-  yearsAhead?: number
-) => {
-  const data = await callApi('self-dialogue', { mode, profile, pastEntries, goals, yearsAgo, yearsAhead });
-  return data.result as string;
-};
-
-export type LifeStoryTone = 'novel' | 'documentary' | 'myth' | 'warm';
-
-export const generateLifeStory = async (
-  profile: UserProfile | null,
-  entries: JournalEntry[],
-  goals: Goal[],
-  tone: LifeStoryTone = 'novel'
-) => {
-  const data = await callApi('life-story', { profile, entries, goals, tone });
-  return data.result as string;
-};
-
 export interface PatternAlert {
   severity: 'info' | 'warn';
   title: string;
@@ -172,7 +146,7 @@ export const analyzeMyProfile = async (
   try {
     return await callApi('profile-analysis', {
       entries: entries.map((e) => ({ id: e.id, date: e.date, content: e.content, analysis: e.analysis })),
-      profile: profile ? { name: profile.name, aiPersona: profile.aiPersona } : undefined,
+      profile: profile ? { name: profile.name } : undefined,
     });
   } catch (e) {
     console.error('analyzeMyProfile failed', e);
@@ -239,13 +213,12 @@ export const compareEvolution = async (
 
 export const generateYearlyReview = async (
   entries: JournalEntry[],
-  profile: UserProfile | null,
   year: string,
 ): Promise<{ summary: string; highlights: string[]; changes: string[]; growth: string[]; nextQuestion: string; symbolWord: string }> => {
   try {
     return await callApi('yearly-review', {
       entries: entries.map((e) => ({ id: e.id, date: e.date, content: e.content, analysis: e.analysis })),
-      profile, year,
+      year,
     });
   } catch (e) {
     console.error('generateYearlyReview failed', e);

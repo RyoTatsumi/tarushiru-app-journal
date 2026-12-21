@@ -6,6 +6,7 @@ import {
   MyProfileData, Insight, ImportBatch, ChronicleEvent, MemorySettings,
   Experiment, InterestMapData, LifeDesignItem, Decision, PersonProfile,
 } from '@/types';
+// SelfReflection / HealthImport / AI persona 削除済み
 import { hashPassword, verifyPassword } from '@/lib/crypto';
 import { loadAppData, saveAppData, INITIAL_APP_DATA } from '@/lib/storage';
 import { Navigation } from '@/components/Navigation';
@@ -308,8 +309,6 @@ function AppShellInner() {
               goals={data.goals}
               onUpdateGoals={(g) => setData((prev) => ({ ...prev, goals: g }))}
               entries={data.journal}
-              healthRecords={data.healthRecords || []}
-              onUpdateHealthRecords={(r) => setData((prev) => ({ ...prev, healthRecords: r }))}
             />
           )}
 
@@ -359,7 +358,7 @@ function AppShellInner() {
             <Evolution entries={data.journal} profile={data.user} />
           )}
           {view === ViewState.YEARLY_REVIEW && (
-            <YearlyReview entries={data.journal} profile={data.user} />
+            <YearlyReview entries={data.journal} />
           )}
           {view === ViewState.EXPERIMENTS && (
             <Experiments

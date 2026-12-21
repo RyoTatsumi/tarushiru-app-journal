@@ -1,13 +1,12 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { JournalEntry, UserProfile } from '@/types';
+import { JournalEntry } from '@/types';
 import { generateYearlyReview } from '@/lib/aiService';
 import { Sparkles, Download } from 'lucide-react';
 
 interface Props {
   entries: JournalEntry[];
-  profile: UserProfile | null;
 }
 
 interface ReviewData {
@@ -19,7 +18,7 @@ interface ReviewData {
   symbolWord: string;
 }
 
-export const YearlyReview: React.FC<Props> = ({ entries, profile }) => {
+export const YearlyReview: React.FC<Props> = ({ entries }) => {
   const now = new Date();
   const [year, setYear] = useState<string>(String(now.getFullYear()));
   const [data, setData] = useState<ReviewData | null>(null);
@@ -41,7 +40,7 @@ export const YearlyReview: React.FC<Props> = ({ entries, profile }) => {
     setIsLoading(true);
     setError(null);
     try {
-      const res = await generateYearlyReview(entries, profile, year);
+      const res = await generateYearlyReview(entries, year);
       if (!res.summary) {
         setError('振り返りを生成できませんでした。');
       }
